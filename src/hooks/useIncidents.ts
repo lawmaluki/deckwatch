@@ -4,6 +4,7 @@ import { useContext, useSyncExternalStore } from "react";
 import { IncidentsBootstrapContext } from "@/components/data/IncidentsBootstrap";
 import {
   getDataSnapshot,
+  PENDING_SNAPSHOT,
   replaceClientSnapshot,
   USE_API,
 } from "@/lib/incidents-source";
@@ -18,12 +19,27 @@ const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | null = null;
 let inFlight = false;
 
+// Nothing is on screen until the first poll lands, so a failed one is retried
+// soon instead of a whole interval later. Capped: errors are not edge-cached,
+// and an outage should not turn every open tab into a stream of requests.
+const FIRST_LOAD_RETRY_MS = 15_000;
+let retriesLeft = 2;
+
+function retryFirstLoad(): void {
+  if (getDataSnapshot().polled || retriesLeft === 0) return;
+  retriesLeft -= 1;
+  setTimeout(() => void refresh(), FIRST_LOAD_RETRY_MS);
+}
+
 async function refresh(): Promise<void> {
   if (inFlight) return;
   inFlight = true;
   try {
     const res = await fetch("/api/incidents");
-    if (!res.ok) return; // keep last good snapshot
+    if (!res.ok) {
+      retryFirstLoad();
+      return; // keep last good snapshot
+    }
     const body = (await res.json()) as { asOf: string; results: Incident[] };
     // Incidents and clock advance atomically so duration math stays coherent.
     replaceClientSnapshot({
@@ -35,6 +51,7 @@ async function refresh(): Promise<void> {
   } catch {
     // Network failure: keep last good snapshot. Error surfacing comes with
     // real data.
+    retryFirstLoad();
   } finally {
     inFlight = false;
   }
@@ -55,6 +72,10 @@ function keepPollingWhileHidden(): boolean {
 
 function startTimer(): void {
   if (timer !== null) return;
+  // Data that came with the page counts as a read, so the home page does not
+  // download the list a second time unless its cached copy has gone stale.
+  const { polled, referenceTime } = getDataSnapshot();
+  if (polled) lastRefreshAt = Math.max(lastRefreshAt, referenceTime.getTime());
   if (Date.now() - lastRefreshAt >= POLL_INTERVAL_MS) {
     lastRefreshAt = Date.now();
     void refresh();
@@ -99,13 +120,15 @@ export interface IncidentsResult {
 }
 
 // Client adapter over the incidents-source seam. Mock mode returns the fixed
-// deterministic snapshot with no fetching. In api mode the snapshot is
-// re-read from /api/incidents on mount and then every POLL_INTERVAL_MS; the
-// initial client snapshot is time-shift-invariant with the server render, so
-// hydration is safe with no flash.
+// deterministic snapshot with no fetching. In api mode it is read from
+// /api/incidents and then every POLL_INTERVAL_MS. The server renders the home
+// page with the list it was given and everything else empty, so hydration
+// matches.
 export function useIncidents(): IncidentsResult {
-  // In live mode the server rendered with real data (IncidentsBootstrap); the
-  // browser's store was primed with the same object, so both sides agree.
   const bootstrap = useContext(IncidentsBootstrapContext);
-  return useSyncExternalStore(subscribe, getDataSnapshot, () => bootstrap ?? getDataSnapshot());
+  return useSyncExternalStore(
+    subscribe,
+    getDataSnapshot,
+    () => bootstrap ?? (USE_API ? PENDING_SNAPSHOT : getDataSnapshot())
+  );
 }

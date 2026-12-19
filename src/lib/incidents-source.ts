@@ -20,8 +20,7 @@ export interface DataSnapshot {
   incidents: Incident[];
   referenceTime: Date;
   /** True once the data came from a poll of /api/incidents. In api mode the
-   * first client snapshot is the sample dataset, kept only so hydration
-   * matches the server render; anything that tracks "what was already here"
+   * snapshot is empty until then; anything that tracks "what was already here"
    * (the alert watcher) must wait for real data. */
   polled: boolean;
 }
@@ -66,8 +65,16 @@ function liveSnapshot(nowMs: number): DataSnapshot {
   return { incidents: getLiveIncidents(nowMs), referenceTime: new Date(nowMs), polled: false };
 }
 
-// Client (api mode): the one mutable snapshot. Seeded from the page-load
-// anchor; advanced atomically by the useIncidents poll. Keeping incidents
+/** What a browser in api mode holds until its first poll returns: nothing,
+ * rather than the sample set passed off as collected reporting. One object, so
+ * the server render and hydration agree on it. */
+export const PENDING_SNAPSHOT: DataSnapshot = {
+  incidents: [],
+  referenceTime: new Date(),
+  polled: false,
+};
+
+// Client (api mode): the one mutable snapshot; advanced atomically by the useIncidents poll. Keeping incidents
 // and referenceTime in one object keeps global-clock readers (stats/format)
 // coherent with polled data.
 let clientSnapshot: DataSnapshot | null = null;
@@ -86,18 +93,20 @@ const getRequestNowMs = cache((): number => Date.now());
 export function getDataSnapshot(): DataSnapshot {
   if (!USE_API) return MOCK_SNAPSHOT;
   if (IS_SERVER) return liveSnapshot(getRequestNowMs());
-  clientSnapshot ??= liveSnapshot(Date.now());
+  clientSnapshot ??= PENDING_SNAPSHOT;
   return clientSnapshot;
 }
 
-// Called only by the useIncidents poll (client, api mode).
-/** Seeds the browser's store with the real snapshot a page was rendered
- * with (components/data/IncidentsBootstrap), before anything reads it. Only
- * the first call counts: later ones would undo polls. */
+/** Seeds the browser's store with the snapshot the home page was rendered
+ * with (components/data/IncidentsBootstrap). Never replaces newer data: going
+ * back to the home page must not undo a poll. */
 export function primeClientSnapshot(snapshot: DataSnapshot): void {
-  if (!IS_SERVER) clientSnapshot ??= snapshot;
+  if (IS_SERVER || !snapshot.polled) return;
+  if (clientSnapshot?.polled && clientSnapshot.referenceTime >= snapshot.referenceTime) return;
+  clientSnapshot = snapshot;
 }
 
+// Called by the useIncidents poll (client, api mode).
 export function replaceClientSnapshot(next: DataSnapshot): void {
   clientSnapshot = next;
 }
@@ -175,5 +184,9 @@ export function getIncidentsSnapshot(): Incident[] {
 // Centralized clock: fixed while on mock data so SSR/client renders match;
 // live (paired with shifted data) in api mode.
 export function getReferenceTime(): Date {
+  // The server needs only the clock. Going through getDataSnapshot() there
+  // rebuilt and re-sorted the sample set on every call, and the stats helpers
+  // call this once per incident.
+  if (USE_API && IS_SERVER) return new Date(getRequestNowMs());
   return getDataSnapshot().referenceTime;
 }

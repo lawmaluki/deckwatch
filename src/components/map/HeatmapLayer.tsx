@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet.heat";
+import type { HeatPoint } from "@/lib/heat-points";
 import type { Incident } from "@/lib/types";
 
 const SEVERITY_INTENSITY: Record<Incident["severity"], number> = {
@@ -13,7 +14,7 @@ const SEVERITY_INTENSITY: Record<Incident["severity"], number> = {
   critical: 1,
 };
 
-export function HeatmapLayer({ incidents }: { incidents: Incident[] }) {
+export function HeatmapLayer({ incidents }: { incidents: HeatPoint[] }) {
   const map = useMap();
 
   useEffect(() => {

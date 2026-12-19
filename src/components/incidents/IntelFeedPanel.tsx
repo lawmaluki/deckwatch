@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { useDismissible } from "@/hooks/useDismissible";
 import { useUiStore } from "@/store/useUiStore";
 import { useAppStore } from "@/store/useAppStore";
+import { USE_API } from "@/lib/incidents-source";
 import { useIncidents } from "@/hooks/useIncidents";
 import { COUNTIES } from "@/lib/data/counties";
 import { CATEGORIES, VERIFICATION_CONFIG } from "@/lib/data/categories";
@@ -37,7 +38,7 @@ export function IntelFeedPanel() {
 
   const [rangeHours, setRangeHours] = useState<number | null>(24);
   const [county, setCounty] = useState<string>("all");
-  const { incidents } = useIncidents();
+  const { incidents, polled } = useIncidents();
 
   const rangeIncidents = useMemo(
     () =>
@@ -134,7 +135,7 @@ export function IntelFeedPanel() {
             <div className="flex-1 overflow-y-auto">
               {shown.length === 0 && (
                 <div className="flex h-32 items-center justify-center gap-2 text-xs text-muted">
-                  <Radio className="h-4 w-4" /> No events in this window
+                  <Radio className="h-4 w-4" /> {USE_API && !polled ? "Loading events…" : "No events in this window"}
                 </div>
               )}
               {shown.map((incident) => {

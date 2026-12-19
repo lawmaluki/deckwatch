@@ -13,16 +13,15 @@ import type { Incident } from "@/lib/types";
  */
 export const getIncidentById = cache(async (id: string): Promise<Incident | null> => {
   if (BACKEND_URL) {
-    try {
-      const res = await fetch(`${BACKEND_URL}/incidents/${encodeURIComponent(id)}`, {
-        next: { revalidate: POLL_INTERVAL_MS / 1000 },
-      });
-      if (!res.ok) return null;
-      return (await res.json()) as Incident;
-    } catch (err) {
-      console.error("getIncidentById: backend fetch failed", err);
-      return null;
-    }
+    const res = await fetch(`${BACKEND_URL}/incidents/${encodeURIComponent(id)}`, {
+      next: { revalidate: POLL_INTERVAL_MS / 1000 },
+    });
+    if (res.status === 404) return null;
+    // Thrown, not returned as missing: the page is cached, so a backend hiccup
+    // would otherwise be stored as "not found". A failed revalidation keeps
+    // serving the last good page instead.
+    if (!res.ok) throw new Error(`getIncidentById: backend answered ${res.status}`);
+    return (await res.json()) as Incident;
   }
   return getLiveIncidents(Date.now()).find((i) => i.id === id) ?? null;
 });

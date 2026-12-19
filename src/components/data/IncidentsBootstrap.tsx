@@ -10,9 +10,9 @@ import type { Incident } from "@/lib/types";
  * first poll returned, was the sample dataset: every fresh visit opened on
  * invented incidents and "10 incidents today", for as long as the backend
  * took to answer, the better part of a minute when Render's free instance had
- * spun down. The root layout now reads the same cached backend data the
- * dashboard uses and hands it down here. Null in sample mode, where the seed
- * is the data. */
+ * spun down. The home page reads the same cached backend data the
+ * dashboard uses and hands it down here. Null everywhere else, and in sample
+ * mode, where the seed is the data. */
 export const IncidentsBootstrapContext = createContext<DataSnapshot | null>(null);
 
 export function IncidentsBootstrap({

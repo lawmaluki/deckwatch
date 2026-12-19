@@ -9,6 +9,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { useIncidents } from "@/hooks/useIncidents";
 import { hasActiveSubscription } from "@/lib/alerts";
 import { withinHours } from "@/lib/stats";
+import { USE_API } from "@/lib/incidents-source";
 import { LiveClock } from "@/components/layout/LiveClock";
 import { ABOUT_LINKS, MoreMenu } from "@/components/layout/MoreMenu";
 import { Fragment } from "react";
@@ -37,7 +38,9 @@ export function Header() {
     if (pathname !== "/") router.push("/");
   };
   const alertsConfigured = useAppStore((s) => hasActiveSubscription(s.notifications));
-  const { incidents } = useIncidents();
+  const { incidents, polled } = useIncidents();
+  // Until the list arrives there is no count, which is not the same as zero.
+  const loading = USE_API && !polled;
   const activeToday = incidents.filter((i) => withinHours(i, 24)).length;
   const critical = incidents.filter(
     (i) => withinHours(i, 24) && i.severity === "critical"
@@ -46,7 +49,7 @@ export function Header() {
   return (
     <header className="glass-panel sticky top-0 z-[1000] flex h-14 print:hidden shrink-0 items-center justify-between px-3 sm:px-5">
       <div className="flex items-center gap-6">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" prefetch={false} className="flex items-center gap-2">
           <ShieldAlert className="h-6 w-6 text-brand" strokeWidth={2.2} />
           <span className="hidden text-sm font-semibold tracking-tight sm:inline">
             Deckwatch <span className="text-brand">Kenya</span>
@@ -60,6 +63,8 @@ export function Header() {
               <Link
                 key={link.href}
                 href={link.href}
+                // "/" carries the incident list: fetch it only when asked for.
+                prefetch={link.href === "/" ? false : undefined}
                 className={clsx(
                   "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                   active
@@ -82,7 +87,7 @@ export function Header() {
             className="flex items-center gap-1.5 hover:text-foreground"
           >
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" />
-            {activeToday} incidents today
+            {loading ? "…" : activeToday} incidents today
           </button>
           {critical > 0 && (
             <span className="flex items-center gap-1.5 text-critical">

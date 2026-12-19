@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 /** Cached for a minute rather than rebuilt per request: 47 county summaries
  * off one backend read took ~2.8s in production on every view, for figures
  * that only change when ingestion runs, hourly. */
-export const revalidate = 60;
+export const revalidate = 300;
 
 export default async function CountiesIndexPage() {
   const { incidents, unavailable } = await readIncidents();
