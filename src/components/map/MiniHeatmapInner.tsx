@@ -1,7 +1,7 @@
 "use client";
 
 import { MapContainer } from "react-leaflet";
-import type { Incident } from "@/lib/types";
+import type { HeatPoint } from "@/lib/heat-points";
 import { CountyBoundaries } from "@/components/map/CountyBoundaries";
 import { HeatmapLayer } from "@/components/map/HeatmapLayer";
 
@@ -14,7 +14,7 @@ export default function MiniHeatmapInner({
   minZoom = 5,
   maxZoom = 10,
 }: {
-  incidents: Incident[];
+  incidents: HeatPoint[];
   center?: [number, number];
   zoom?: number;
   minZoom?: number;

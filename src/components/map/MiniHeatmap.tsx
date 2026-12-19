@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { Incident } from "@/lib/types";
+import type { HeatPoint } from "@/lib/heat-points";
 
 const MiniHeatmapInner = dynamic(() => import("@/components/map/MiniHeatmapInner"), {
   ssr: false,
@@ -15,7 +15,7 @@ export function MiniHeatmap({
   minZoom,
   maxZoom,
 }: {
-  incidents: Incident[];
+  incidents: HeatPoint[];
   center?: [number, number];
   zoom?: number;
   minZoom?: number;

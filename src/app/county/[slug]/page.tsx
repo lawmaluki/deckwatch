@@ -18,6 +18,7 @@ import { StatCard } from "@/components/dashboard/StatCard";
 import { CategoryBreakdownChart } from "@/components/dashboard/CategoryBreakdownChart";
 import { TrendChart } from "@/components/dashboard/TrendChart";
 import { RecentIncidents } from "@/components/dashboard/RecentIncidents";
+import { toHeatPoints } from "@/lib/heat-points";
 import { MiniHeatmap } from "@/components/map/MiniHeatmap";
 import { CATEGORIES, SEVERITY_CONFIG } from "@/lib/data/categories";
 import type { Severity } from "@/lib/types";
@@ -59,7 +60,7 @@ export async function generateMetadata({
 // a 200, which tells a crawler every mistyped county is a real page.
 export const dynamicParams = false;
 
-/** Rebuilt on demand at most once a minute, rather than rendered per request.
+/** Rebuilt on demand at most every five minutes, rather than rendered per request.
  *
  * The per-request render existed to re-anchor seeded timestamps to now. The
  * seed is gone — ingested incidents carry the article's own publish time and
@@ -71,11 +72,10 @@ export const dynamicParams = false;
  * backend round trip in front of every view: ~2.2s in production, against
  * ~5ms from the cache here.
  *
- * A minute is well inside the app's own cadence — the client polls every five
- * and ingestion writes hourly — so nothing on the page is fresher without it. The dashboard keeps its per-request render: LiveRefresh calls
- * router.refresh() on a timer there, which a cached response would blunt.
- */
-export const revalidate = 60;
+ * Five minutes matches the client's poll and the cached incident read behind
+ * the page, and ingestion writes hourly, so nothing here is fresher without
+ * it. */
+export const revalidate = 300;
 
 export default async function CountyDashboardPage({
   params,
@@ -185,7 +185,7 @@ export default async function CountyDashboardPage({
             <div className="rounded-2xl border border-border bg-surface p-4">
               <h2 className="mb-3 text-sm font-semibold text-foreground">County map</h2>
               <div className="h-56">
-                <MiniHeatmap incidents={incidents} center={county.center} zoom={8} minZoom={6} maxZoom={12} />
+                <MiniHeatmap incidents={toHeatPoints(incidents)} center={county.center} zoom={8} minZoom={6} maxZoom={12} />
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-surface p-4">

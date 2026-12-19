@@ -28,6 +28,7 @@ export function MobileNav() {
           <Link
             key={link.href}
             href={link.href}
+            prefetch={link.href === "/" ? false : undefined}
             className={clsx(
               "flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[10px] font-medium",
               active ? "text-brand" : "text-muted"

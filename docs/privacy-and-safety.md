@@ -55,7 +55,7 @@ Requests arrive through **Report a problem** on an incident, or by email to [luk
 1. The maintainer reviews the request by hand and replies within 72 hours. A report that someone is at risk is handled first.
 2. `python -m app.takedown <id> --reason "…" --yes` deletes the incident and records its source links in `removed_articles`.
 3. Ingestion treats those links as already seen, so the incident is not rebuilt from the same articles while they remain in the outlets' feeds.
-4. API caches expire within five minutes. A monthly report that counted the incident is rebuilt and re-imported.
+4. API and page caches expire within five minutes (a page nobody has opened since may be served from cache once more while it is rebuilt). A monthly report that counted the incident is rebuilt and re-imported.
 
 ## 6. Reports from the public
 

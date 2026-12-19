@@ -5,6 +5,14 @@ import { getIncidentById } from "@/lib/incident-by-id";
 import { incidentPath } from "@/lib/share";
 import { stripHtml } from "@/lib/format";
 
+// Rendered on first visit, then served from cache: rendered per request, each
+// view cost a function run and a backend wait, and every one of these pages is
+// in the sitemap. The empty list is what makes Next cache unknown ids at all.
+export const revalidate = 300;
+export function generateStaticParams(): { id: string }[] {
+  return [];
+}
+
 /** The page a shared incident link opens: the live map, on that incident.
  *
  * Its own route rather than a query on "/" so the home page stays static, and
